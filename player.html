@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>☕ Quiz Night — Oyuncu</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Lato:wght@300;400;700&display=swap');
+:root{--g:#00704A;--dg:#1E3932;--gold:#CBA258;--cream:#F2F0EB;--red:#e74c3c;--teal:#2ecc71;}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Lato',sans-serif;background:var(--dg);color:var(--cream);min-height:100vh;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;}
+.wrap{width:100%;max-width:400px;}
+h1{font-family:'Playfair Display',serif;color:var(--gold);font-size:1.6rem;text-align:center;margin-bottom:6px;}
+p.sub{color:rgba(242,240,235,0.5);text-align:center;font-size:0.88rem;margin-bottom:20px;}
+input[type=text]{width:100%;background:rgba(255,255,255,0.08);border:1.5px solid rgba(203,162,88,0.3);
+  border-radius:10px;color:var(--cream);font-family:'Lato',sans-serif;font-size:1rem;
+  padding:13px 16px;outline:none;margin-bottom:12px;}
+input:focus{border-color:var(--gold);}
+.btn{width:100%;padding:14px;border:none;border-radius:10px;font-family:'Lato',sans-serif;
+  font-weight:700;font-size:1rem;cursor:pointer;background:var(--g);color:#fff;transition:all 0.2s;}
+.btn:active{transform:scale(0.98);}
+.spin{width:44px;height:44px;border:3px solid rgba(203,162,88,0.2);
+  border-top-color:var(--gold);border-radius:50%;animation:sp 1s linear infinite;margin:0 auto 16px;}
+@keyframes sp{to{transform:rotate(360deg);}}
+.qn{color:var(--gold);font-size:0.78rem;font-weight:700;letter-spacing:2px;margin-bottom:6px;}
+.qt{font-family:'Playfair Display',serif;font-size:1.15rem;line-height:1.5;margin-bottom:16px;}
+.ptmr{text-align:center;font-size:1.9rem;font-weight:700;color:var(--gold);margin-bottom:14px;font-family:'Playfair Display',serif;}
+.ptmr.red{color:var(--red);}
+.opts{display:flex;flex-direction:column;gap:10px;}
+.po{background:rgba(255,255,255,0.06);border:2px solid rgba(203,162,88,0.25);color:var(--cream);
+  padding:13px 16px;border-radius:12px;font-size:0.93rem;cursor:pointer;
+  display:flex;align-items:center;gap:11px;width:100%;font-family:'Lato',sans-serif;transition:all 0.2s;}
+.po:active:not(:disabled){transform:scale(0.97);}
+.po.picked{border-color:var(--g);background:rgba(0,112,74,0.3);}
+.po.cor{border-color:var(--teal);background:rgba(46,204,113,0.18);}
+.po.wrg{border-color:var(--red);opacity:0.5;}
+.po:disabled{cursor:default;}
+.pl{width:30px;height:30px;border-radius:50%;background:var(--g);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:0.8rem;flex-shrink:0;}
+#status{position:fixed;top:8px;right:10px;font-size:0.72rem;padding:3px 9px;border-radius:16px;font-weight:700;}
+.ok{background:rgba(46,204,113,0.2);color:var(--teal);}
+.err{background:rgba(231,76,60,0.2);color:var(--red);}
+</style>
+</head>
+<body>
+<div id="status" class="err">Bağlanıyor...</div>
+<div class="wrap" id="main">
+  <div style="text-align:center;margin-bottom:18px;font-size:44px;">☕</div>
+  <h1>Quiz Night!</h1>
+  <p class="sub">İsim girerek oyuna katıl</p>
+  <input type="text" id="pname" placeholder="Adın / Nickname" maxlength="20"
+    onkeydown="if(event.key==='Enter')join()">
+  <button class="btn" onclick="join()">🎮 Katıl</button>
+</div>
+
+<script>
+const L=['A','B','C','D'];
+let ws,myName='',answered=false,phTimer=null,totalQ=0;
+
+function connect(){
+  const proto=location.protocol==='https:'?'wss':'ws';
+  ws=new WebSocket(`${proto}://${location.host}`);
+  ws.onopen=()=>setStatus(true);
+  ws.onclose=()=>{setStatus(false);setTimeout(connect,2000);};
+  ws.onmessage=e=>{
+    const m=JSON.parse(e.data);
+    if(m.type==='STATE'){handleState(m.state);return;}
+    if(m.type==='JOINED'){handleJoined(m);return;}
+    if(m.type==='QUESTION'){handleQ(m);return;}
+    if(m.type==='TICK'){handleTick(m.t);return;}
+    if(m.type==='REVEAL'){handleReveal(m.ans);return;}
+    if(m.type==='SCOREBOARD'||m.type==='SC'){handleSc(m.scores);return;}
+    if(m.type==='FINAL'||m.type==='FIN'){handleFinal(m.scores);return;}
+  };
+}
+function send(msg){if(ws&&ws.readyState===1)ws.send(JSON.stringify(msg));}
+function setStatus(ok){
+  const el=document.getElementById('status');
+  el.textContent=ok?'🟢 Bağlı':'🔴 Bağlantı yok';
+  el.className=ok?'ok':'err';
+}
+
+function join(){
+  const inp=document.getElementById('pname');
+  if(!inp||!inp.value.trim())return;
+  myName=inp.value.trim();
+  send({type:'JOIN',name:myName});
+}
+
+function handleJoined(m){
+  if(m.phase==='question'&&m.question){
+    totalQ=m.question.tot||totalQ;
+    showQ(m.qi,m.question,m.timeLeft,false);
+  } else {
+    showWait();
+  }
+}
+
+function handleState(s){
+  if(!myName)return;
+  totalQ=s.question?.tot||totalQ;
+  if(s.phase==='question'&&s.question)showQ(s.qi,s.question,s.timeLeft,false);
+  else if(s.phase==='reveal'&&s.question)showQ(s.qi,s.question,0,true);
+  else if(s.phase==='lobby'){}
+}
+
+function showWait(){
+  document.getElementById('main').innerHTML=`
+    <div style="text-align:center;padding:20px 0;">
+      <div class="spin"></div>
+      <h1 style="margin-bottom:6px;">Bekle...</h1>
+      <p class="sub">Host oyunu başlatacak.</p>
+      <p style="color:var(--gold);font-weight:700;margin-top:14px;">✓ ${myName}</p>
+    </div>`;}
+
+function handleQ(m){
+  totalQ=m.tot||totalQ;
+  answered=false;
+  showQ(m.i,m,20,false);
+}
+
+function showQ(i,q,t,rev){
+  answered=answered||rev;
+  clearInterval(phTimer);
+  document.getElementById('main').innerHTML=`
+    <div class="qn">SORU ${i+1}${totalQ?' / '+totalQ:''}</div>
+    <div class="qt">${q.q}</div>
+    <div class="ptmr" id="pt">${rev?'⏱':t}</div>
+    <div class="opts">
+      ${q.opts.map((o,j)=>`
+        <button class="po${rev?(j===q.ans?' cor':' wrg'):''}"
+          id="po${j}" onclick="answer(${j},${i})" ${rev||answered?'disabled':''}>
+          <span class="pl">${L[j]}</span>${o}
+        </button>`).join('')}
+    </div>`;
+  if(!rev&&!answered){
+    let tm=t;
+    phTimer=setInterval(()=>{
+      tm--;
+      const el=document.getElementById('pt');
+      if(el){el.textContent=tm;el.className='ptmr'+(tm<=5?' red':'');}
+      if(tm<=0){clearInterval(phTimer);document.querySelectorAll('.po').forEach(b=>b.disabled=true);}
+    },1000);
+  }
+}
+
+function handleTick(t){
+  const el=document.getElementById('pt');
+  if(el){el.textContent=t;el.className='ptmr'+(t<=5?' red':'');}
+}
+
+function answer(a,qi){
+  if(answered)return;answered=true;
+  clearInterval(phTimer);
+  send({type:'ANSWER',ans:a,qi});
+  document.querySelectorAll('.po').forEach((b,j)=>{b.disabled=true;if(j===a)b.classList.add('picked');});
+  const t=document.getElementById('pt');if(t)t.textContent='✓';
+  const extra=document.createElement('p');
+  extra.style.cssText='text-align:center;margin-top:14px;color:var(--gold);font-weight:700;';
+  extra.textContent='Cevabın alındı!';
+  document.getElementById('main').appendChild(extra);
+}
+
+function handleReveal(ans){
+  clearInterval(phTimer);
+  document.querySelectorAll('.po').forEach((b,j)=>{
+    b.disabled=true;b.classList.remove('picked');
+    b.classList.add(j===ans?'cor':'wrg');
+  });
+  const t=document.getElementById('pt');if(t)t.textContent='⏱';
+}
+
+function handleSc(scores){
+  const me=scores?.find(s=>s.name===myName);
+  const rk=scores?.findIndex(s=>s.name===myName)+1;
+  answered=false;
+  document.getElementById('main').innerHTML=`
+    <div style="text-align:center;padding:20px 0;">
+      <div style="font-size:34px;margin-bottom:10px;">📊</div>
+      <h1 style="margin-bottom:6px;">Ara Skor</h1>
+      ${me?`<p style="margin:10px 0;">${myName}: <strong style="color:var(--gold)">${me.score} pt</strong> (${rk}. sıra)</p>`:''}
+      <p class="sub" style="margin-top:10px;">Sonraki soru geliyor...</p>
+    </div>`;}
+
+function handleFinal(scores){
+  const me=scores?.find(s=>s.name===myName);
+  const rk=scores?.findIndex(s=>s.name===myName)+1;
+  document.getElementById('main').innerHTML=`
+    <div style="text-align:center;padding:20px 0;">
+      <div style="font-size:52px;margin-bottom:10px;">🏆</div>
+      <h1 style="margin-bottom:6px;">Quiz Bitti!</h1>
+      ${me?`<p style="color:var(--gold);font-weight:700;margin:10px 0;">${myName}: ${me.score} pt (${rk}. sıra)</p>`:''}
+      <p class="sub">Harika bir gece! 🎉</p>
+    </div>`;}
+
+connect();
+</script>
+</body>
+</html>

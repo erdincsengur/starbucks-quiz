@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>☕ Quiz Night — Host</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Lato:wght@300;400;700&display=swap');
+:root{--g:#00704A;--dg:#1E3932;--gold:#CBA258;--cream:#F2F0EB;--red:#e74c3c;--teal:#2ecc71;}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Lato',sans-serif;background:var(--dg);color:var(--cream);min-height:100vh;}
+.tabs{display:flex;background:#0a1a14;border-bottom:2px solid rgba(203,162,88,0.2);}
+.tab{padding:13px 20px;cursor:pointer;font-weight:700;font-size:0.82rem;letter-spacing:1px;
+  text-transform:uppercase;color:rgba(242,240,235,0.4);transition:all 0.2s;
+  border-bottom:3px solid transparent;margin-bottom:-2px;}
+.tab.active{color:var(--gold);border-bottom-color:var(--gold);}
+.panel{display:none;padding:24px 18px;max-width:960px;margin:0 auto;}
+.panel.active{display:block;}
+#game-panel{max-width:100%;padding:0;}
+.card{background:rgba(255,255,255,0.05);border:1px solid rgba(203,162,88,0.2);border-radius:16px;padding:20px;margin-bottom:18px;}
+.card-title{font-family:'Playfair Display',serif;font-size:1.15rem;color:var(--gold);margin-bottom:16px;}
+.btn{padding:10px 22px;border:none;border-radius:8px;font-family:'Lato',sans-serif;font-weight:700;font-size:0.85rem;cursor:pointer;transition:all 0.2s;}
+.btn-g{background:var(--g);color:#fff;}.btn-g:hover{background:#00874d;transform:translateY(-1px);}
+.btn-gold{background:transparent;color:var(--gold);border:2px solid var(--gold);}.btn-gold:hover{background:var(--gold);color:var(--dg);}
+.btn-red{background:#c0392b;color:#fff;}.btn-sm{padding:7px 12px;font-size:0.78rem;}
+input[type=text],textarea,select{background:rgba(255,255,255,0.08);border:1.5px solid rgba(203,162,88,0.3);border-radius:8px;color:var(--cream);font-family:'Lato',sans-serif;font-size:0.93rem;padding:9px 13px;outline:none;}
+input[type=text]:focus,textarea:focus{border-color:var(--gold);}
+textarea{resize:vertical;}select option{background:var(--dg);}
+label{font-size:0.8rem;color:rgba(242,240,235,0.6);display:block;margin-bottom:4px;}
+.field{margin-bottom:12px;}.field input,.field textarea{width:100%;}
+.row{display:flex;gap:10px;flex-wrap:wrap;}.row .field{flex:1;min-width:130px;}
+.q-item{background:rgba(255,255,255,0.04);border:1px solid rgba(203,162,88,0.15);border-radius:10px;padding:12px;margin-bottom:8px;display:flex;align-items:flex-start;gap:10px;}
+.q-num{background:var(--gold);color:var(--dg);font-weight:900;font-size:0.82rem;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:2px;}
+.q-body{flex:1;}.q-tp{font-weight:700;font-size:0.9rem;margin-bottom:3px;}
+.q-op{font-size:0.77rem;color:rgba(242,240,235,0.5);}.q-op .cor{color:var(--teal);font-weight:700;}
+.q-acts{display:flex;gap:5px;flex-shrink:0;}
+.badge{display:inline-block;background:rgba(203,162,88,0.15);color:var(--gold);border-radius:6px;padding:2px 8px;font-size:0.77rem;font-weight:700;margin-left:6px;}
+/* LOBBY */
+.lobby{text-align:center;padding:18px 0;}
+.lobby h2{font-family:'Playfair Display',serif;color:var(--gold);font-size:1.7rem;margin-bottom:6px;}
+.qr-box{background:#fff;padding:12px;border-radius:12px;display:inline-block;margin:10px 0;}
+.chips{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;margin-bottom:16px;min-height:32px;}
+.chip{background:rgba(0,112,74,0.3);border:1px solid var(--g);border-radius:20px;padding:4px 13px;font-size:0.82rem;font-weight:700;}
+/* GAME */
+.gtop{background:#0a1a14;padding:13px 20px;display:flex;align-items:center;gap:13px;flex-wrap:wrap;}
+.qcnt{font-family:'Playfair Display',serif;font-size:1rem;color:var(--gold);white-space:nowrap;}
+.pw{flex:1;min-width:60px;height:5px;background:rgba(255,255,255,0.1);border-radius:3px;}
+.pf{height:100%;background:linear-gradient(90deg,var(--g),var(--gold));border-radius:3px;transition:width 0.4s;}
+.tmr{width:48px;height:48px;border-radius:50%;border:3px solid var(--gold);display:flex;align-items:center;justify-content:center;font-size:1.2rem;font-weight:700;color:var(--gold);flex-shrink:0;}
+.tmr.red{border-color:var(--red);color:var(--red);}
+.gbody{padding:20px;max-width:860px;margin:0 auto;}
+.gq{font-family:'Playfair Display',serif;font-size:clamp(1.2rem,3vw,1.85rem);line-height:1.5;text-align:center;margin-bottom:24px;}
+.ogrid{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-bottom:20px;}
+@media(max-width:500px){.ogrid{grid-template-columns:1fr;}}
+.opt{background:rgba(255,255,255,0.06);border:2px solid rgba(203,162,88,0.25);color:var(--cream);padding:15px 17px;border-radius:13px;font-size:1rem;display:flex;align-items:center;gap:11px;transition:all 0.3s;}
+.opt.correct{border-color:var(--teal);background:rgba(46,204,113,0.18);}
+.opt.wrong{border-color:var(--red);opacity:0.55;}
+.ol{width:32px;height:32px;border-radius:50%;background:var(--g);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:0.82rem;flex-shrink:0;}
+.gctrls{display:flex;gap:11px;justify-content:center;flex-wrap:wrap;}
+.ibar{text-align:center;color:rgba(242,240,235,0.4);font-size:0.8rem;margin-top:9px;}
+/* OVERLAY */
+.ov{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.87);z-index:100;align-items:center;justify-content:center;padding:18px;}
+.ov.show{display:flex;}
+.ovb{background:var(--dg);border:1px solid rgba(203,162,88,0.3);border-radius:18px;padding:26px;max-width:460px;width:100%;max-height:90vh;overflow-y:auto;}
+.ovt{font-family:'Playfair Display',serif;font-size:1.6rem;color:var(--gold);text-align:center;margin-bottom:16px;}
+.sr{display:flex;align-items:center;gap:12px;padding:10px 13px;background:rgba(255,255,255,0.04);border-radius:9px;margin-bottom:7px;}
+.srk{font-family:'Playfair Display',serif;font-size:1.1rem;width:28px;color:var(--gold);}
+.srn{flex:1;font-weight:700;}.srp{color:var(--gold);font-weight:700;font-size:1rem;}
+/* STATUS */
+#ws-status{position:fixed;bottom:10px;right:12px;font-size:0.75rem;padding:4px 10px;border-radius:20px;font-weight:700;}
+.ws-ok{background:rgba(46,204,113,0.2);color:var(--teal);}
+.ws-err{background:rgba(231,76,60,0.2);color:var(--red);}
+</style>
+</head>
+<body>
+<div class="tabs">
+  <div class="tab active" onclick="sw('editor')">📝 Sorular</div>
+  <div class="tab" onclick="sw('lobby')">🚪 Lobi</div>
+  <div class="tab" onclick="sw('game')">🎮 Host Ekranı</div>
+</div>
+
+<!-- EDITOR -->
+<div id="editor-panel" class="panel active">
+  <div class="card">
+    <div class="card-title">➕ Yeni Soru</div>
+    <div class="field"><label>Soru metni</label><textarea id="nq" rows="2" placeholder="Soruyu yaz..."></textarea></div>
+    <div class="row">
+      <div class="field"><label>A</label><input type="text" id="o0" placeholder="Seçenek A"></div>
+      <div class="field"><label>B</label><input type="text" id="o1" placeholder="Seçenek B"></div>
+    </div>
+    <div class="row">
+      <div class="field"><label>C</label><input type="text" id="o2" placeholder="Seçenek C"></div>
+      <div class="field"><label>D</label><input type="text" id="o3" placeholder="Seçenek D"></div>
+    </div>
+    <div class="row" style="align-items:flex-end;">
+      <div class="field" style="max-width:160px;"><label>Doğru cevap</label>
+        <select id="ca" style="width:100%"><option value="0">A</option><option value="1">B</option><option value="2">C</option><option value="3">D</option></select>
+      </div>
+      <div class="field"><button class="btn btn-g" onclick="addQ()">+ Ekle</button></div>
+    </div>
+  </div>
+  <div class="card">
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
+      <div class="card-title" style="margin:0;">Sorular <span class="badge" id="qc">0</span></div>
+      <div style="display:flex;gap:7px;flex-wrap:wrap;">
+        <button class="btn btn-gold btn-sm" onclick="loadDef()">25 Varsayılan Soru</button>
+        <button class="btn btn-red btn-sm" onclick="clrAll()">Tümünü Sil</button>
+        <button class="btn btn-g btn-sm" onclick="pushQuestions()">💾 Sunucuya Kaydet</button>
+      </div>
+    </div>
+    <div id="ql"></div>
+  </div>
+</div>
+
+<!-- LOBBY -->
+<div id="lobby-panel" class="panel">
+  <div class="lobby">
+    <h2>☕ Lobi</h2>
+    <p style="color:rgba(242,240,235,0.5);margin-bottom:14px;">Oyuncular bu linki açarak katılır</p>
+    <div class="qr-box"><img id="qr-img" src="" width="190" height="190" alt="QR"></div>
+    <p style="font-size:0.8rem;color:rgba(242,240,235,0.4);margin:6px 0 4px;">Oyuncu linki:</p>
+    <div id="purl" style="color:var(--gold);font-size:0.82rem;word-break:break-all;margin-bottom:16px;"></div>
+    <div class="chips" id="lchips"></div>
+    <p style="margin-bottom:16px;">Bağlı: <strong id="lcnt" style="color:var(--gold)">0</strong> oyuncu</p>
+    <button class="btn btn-g" style="padding:13px 34px;font-size:1rem;" onclick="startGame()">🚀 Oyunu Başlat</button>
+  </div>
+</div>
+
+<!-- GAME -->
+<div id="game-panel" class="panel">
+  <div id="garea">
+    <div style="padding:60px 20px;text-align:center;color:rgba(242,240,235,0.35);">
+      <p style="margin-bottom:16px;">Lobi'den oyunu başlat ya da hızlı test et.</p>
+      <button class="btn btn-g" onclick="startGame()">⚡ Hızlı Başlat</button>
+    </div>
+  </div>
+</div>
+
+<!-- SCOREBOARD -->
+<div class="ov" id="sc-ov">
+  <div class="ovb">
+    <div class="ovt">📊 Skor Tablosu</div>
+    <div id="sc-rows"></div>
+    <div style="display:flex;gap:10px;justify-content:center;margin-top:16px;flex-wrap:wrap;">
+      <button class="btn btn-g" onclick="nextQ()">Sonraki →</button>
+      <button class="btn btn-red" onclick="endGame()">Bitir</button>
+    </div>
+  </div>
+</div>
+
+<!-- FINAL -->
+<div class="ov" id="fin-ov">
+  <div class="ovb" style="text-align:center;">
+    <div style="font-size:54px;margin-bottom:8px;">🏆</div>
+    <div style="color:rgba(242,240,235,0.5);font-size:0.8rem;letter-spacing:2px;">GECENİN ŞAMPİYONU</div>
+    <div style="font-family:'Playfair Display',serif;font-size:1.9rem;color:var(--gold);margin:7px 0;" id="fw"></div>
+    <div id="fs" style="margin-top:16px;text-align:left;"></div>
+    <button class="btn btn-g" style="margin-top:16px;" onclick="location.reload()">🔄 Yeni Oyun</button>
+  </div>
+</div>
+
+<div id="ws-status" class="ws-err">⚡ Bağlanıyor...</div>
+
+<script>
+const L=['A','B','C','D'],M=['🥇','🥈','🥉'];
+let QS=[],currentQi=0,revealed=false;
+let ws=null,players={};
+
+// ── WS ──────────────────────────────────────────────────────
+function connect(){
+  const proto=location.protocol==='https:'?'wss':'ws';
+  ws=new WebSocket(`${proto}://${location.host}`);
+  ws.onopen=()=>{
+    document.getElementById('ws-status').textContent='🟢 Bağlı';
+    document.getElementById('ws-status').className='ws-ok';
+    ws.send(JSON.stringify({type:'HOST_INIT',questions:QS}));
+    initLobby();
+  };
+  ws.onclose=()=>{
+    document.getElementById('ws-status').textContent='🔴 Bağlantı kesildi';
+    document.getElementById('ws-status').className='ws-err';
+    setTimeout(connect,2000);
+  };
+  ws.onmessage=e=>{
+    const m=JSON.parse(e.data);
+    if(m.type==='PLAYER_JOINED'){
+      players[m.name]={score:0};
+      updateLobby(m.count);
+    }
+    if(m.type==='ANSWER_IN'){
+      const bar=document.getElementById('abar');
+      if(bar)bar.textContent=`${m.count} / ${m.total} cevap geldi`;
+    }
+    if(m.type==='REVEAL'){
+      applyReveal(m.ans);
+    }
+    if(m.type==='SCORES'){
+      players=m.players;
+    }
+  };
+}
+function send(msg){if(ws&&ws.readyState===1)ws.send(JSON.stringify(msg));}
+
+// ── TABS ──────────────────────────────────────────────────────
+function sw(t){
+  ['editor','lobby','game'].forEach((id,i)=>{
+    document.getElementById(id+'-panel').classList.toggle('active',id===t);
+    document.querySelectorAll('.tab')[i].classList.toggle('active',id===t);
+  });
+  if(t==='lobby')initLobby();
+}
+
+// ── EDITOR ────────────────────────────────────────────────────
+function addQ(q){
+  if(!q){
+    const qt=document.getElementById('nq').value.trim();
+    const opts=[0,1,2,3].map(i=>document.getElementById('o'+i).value.trim());
+    const ans=parseInt(document.getElementById('ca').value);
+    if(!qt||opts.some(o=>!o)){alert('Tüm alanları doldur!');return;}
+    q={q:qt,opts,ans};
+    document.getElementById('nq').value='';
+    [0,1,2,3].forEach(i=>document.getElementById('o'+i).value='');
+  }
+  QS.push(q);renderList();
+}
+function delQ(i){QS.splice(i,1);renderList();}
+function mvQ(i,d){const j=i+d;if(j<0||j>=QS.length)return;[QS[i],QS[j]]=[QS[j],QS[i]];renderList();}
+function renderList(){
+  document.getElementById('qc').textContent=QS.length;
+  const el=document.getElementById('ql');
+  if(!QS.length){el.innerHTML='<p style="color:rgba(242,240,235,0.3);text-align:center;padding:18px;">Henüz soru yok.</p>';return;}
+  el.innerHTML=QS.map((q,i)=>`
+    <div class="q-item">
+      <div class="q-num">${i+1}</div>
+      <div class="q-body">
+        <div class="q-tp">${q.q}</div>
+        <div class="q-op">${q.opts.map((o,j)=>`<span class="${j===q.ans?'cor':''}">${L[j]}: ${o}</span>`).join(' · ')}</div>
+      </div>
+      <div class="q-acts">
+        <button class="btn btn-gold btn-sm" onclick="mvQ(${i},-1)">↑</button>
+        <button class="btn btn-gold btn-sm" onclick="mvQ(${i},1)">↓</button>
+        <button class="btn btn-red btn-sm" onclick="delQ(${i})">✕</button>
+      </div>
+    </div>`).join('');
+}
+function clrAll(){if(!confirm('Tüm sorular silinsin mi?'))return;QS=[];renderList();}
+function pushQuestions(){send({type:'HOST_QUESTIONS',questions:QS});alert('Sorular sunucuya gönderildi!');}
+function loadDef(){
+  if(QS.length>0&&!confirm('Mevcut sorular silinecek?'))return;
+  QS=[
+    {q:"Starbucks hangi şehirde kuruldu?",opts:["New York","Seattle","San Francisco","Chicago"],ans:1},
+    {q:"Starbucks'ın kuruluş yılı hangisidir?",opts:["1965","1971","1978","1983"],ans:1},
+    {q:"Starbucks logosundaki mitolojik yaratık hangisidir?",opts:["Denizkızı","Siren (Deniz Perisi)","Medusa","Nereid"],ans:1},
+    {q:"Starbucks'ta en büyük boy bardağın adı nedir?",opts:["Venti","Grande","Trenta","Mega"],ans:2},
+    {q:"İtalyanca'da 'Grande' ne anlama gelir?",opts:["Büyük","Orta","Küçük","Dev"],ans:0},
+    {q:"Starbucks bardaklarındaki 'Tall' kaç oz'dur?",opts:["8 oz","10 oz","12 oz","16 oz"],ans:2},
+    {q:"Starbucks maskotu Siren kaç kuyrukludur?",opts:["1","2","3","4"],ans:1},
+    {q:"Pumpkin Spice Latte ilk kez hangi yıl satışa çıktı?",opts:["1999","2001","2003","2005"],ans:2},
+    {q:"Starbucks'ın sadakat programının adı nedir?",opts:["Starbucks Club","Starbucks Rewards","Green Card","Star Points"],ans:1},
+    {q:"Starbucks ödül programındaki birim nedir?",opts:["Puan","Star (Yıldız)","Bean","Cup"],ans:1},
+    {q:"Starbucks Frappuccino ilk hangi yıl tanıtıldı?",opts:["1990","1993","1995","1998"],ans:2},
+    {q:"Starbucks Reserve Roastery konsepti ilk nerede açıldı?",opts:["New York","Tokyo","Seattle","Milano"],ans:2},
+    {q:"Türkiye'deki Starbucks işletmecisi hangi şirkettir?",opts:["Alsim Alarko","AmRest","TFI TAB","Amplio"],ans:2},
+    {q:"Starbucks çalışanlarına resmi olarak ne denir?",opts:["Barista","Partner","Brew Master","Green Apron"],ans:1},
+    {q:"Starbucks ilk uluslararası şubesini hangi ülkede açtı?",opts:["Japonya","Kanada","İngiltere","Avustralya"],ans:1},
+    {q:"Starbucks Cold Brew kaç saatte demlenir?",opts:["4-6 saat","8-10 saat","20-24 saat","48 saat"],ans:2},
+    {q:"Starbucks Türkiye'ye hangi yıl girdi?",opts:["1999","2001","2003","2005"],ans:2},
+    {q:"Starbucks'ın birincil kahve çekirdek türü hangisidir?",opts:["Robusta","Liberica","Arabica","Excelsa"],ans:2},
+    {q:"Starbucks Nitro Cold Brew nasıl servis edilir?",opts:["Buz ile","Azot gazı musluktan","Sıcak","Köpüklü süt ile"],ans:1},
+    {q:"Starbucks gizli menüsü (Secret Menu) resmi midir?",opts:["Evet resmidir","Müşterilerin yarattığı siparişler","Sadece ABD'de","Sadece uygulamada"],ans:1},
+    {q:"Starbucks oat milk için hangi markayla iş birliği yapar?",opts:["Alpro","Oatly","Minor Figures","Califia"],ans:1},
+    {q:"Starbucks dünya genelinde kaç ülkede faaliyet gösterir?",opts:["50'den az","60-70 arası","80'den fazla","100'den fazla"],ans:3},
+    {q:"Starbucks'ta siyah önlük (Black Apron) ne anlama gelir?",opts:["Yönetici statüsü","Coffee Master unvanı","Yeni çalışan","VIP müşteri hizmetleri"],ans:1},
+    {q:"Starbucks mobil sipariş özelliğine ne denir?",opts:["Express Order","Mobile Order & Pay","QuickBrew","Go Order"],ans:1},
+    {q:"Howard Schultz şirkete hangi pozisyonla başladı?",opts:["CEO","Barista","Pazarlama direktörü","CFO"],ans:2},
+  ];
+  renderList();
+}
+
+// ── LOBBY ─────────────────────────────────────────────────────
+function initLobby(){
+  const purl=`http://${location.hostname}:${location.port}/player.html`;
+  document.getElementById('purl').textContent=purl;
+  document.getElementById('qr-img').src=`https://api.qrserver.com/v1/create-qr-code/?size=190x190&data=${encodeURIComponent(purl)}&color=1E3932&bgcolor=FFFFFF`;
+}
+function updateLobby(count){
+  document.getElementById('lcnt').textContent=count;
+  document.getElementById('lchips').innerHTML=
+    Object.keys(players).map(n=>`<div class="chip">👤 ${n}</div>`).join('');
+}
+
+// ── GAME ──────────────────────────────────────────────────────
+function startGame(){
+  if(!QS.length){alert('Önce soru ekle!');sw('editor');return;}
+  send({type:'START_GAME'});
+  sw('game');
+  currentQi=0;revealed=false;
+  renderQ(0);
+}
+function renderQ(i){
+  const q=QS[i];revealed=false;
+  const pct=(i/QS.length*100).toFixed(1);
+  document.getElementById('garea').innerHTML=`
+    <div class="gtop">
+      <span class="qcnt">Soru ${i+1} / ${QS.length}</span>
+      <div class="pw"><div class="pf" style="width:${pct}%"></div></div>
+      <div class="tmr" id="tmr">20</div>
+    </div>
+    <div class="gbody">
+      <div class="gq">${q.q}</div>
+      <div class="ogrid" id="og">
+        ${q.opts.map((o,j)=>`<div class="opt" id="op${j}"><span class="ol">${L[j]}</span>${o}</div>`).join('')}
+      </div>
+      <div class="gctrls">
+        <button class="btn btn-gold" id="rbtn" onclick="doReveal()">✓ Cevabı Göster</button>
+        <button class="btn btn-g" id="nbtn" style="display:none" onclick="showSc()">📊 Skor &amp; Sonraki</button>
+      </div>
+      <div class="ibar" id="abar">Cevaplar bekleniyor...</div>
+    </div>`;
+}
+// Timer is driven by server TICK messages
+// But also show locally for responsiveness
+let localTick=null;
+function startLocalTimer(){
+  clearInterval(localTick);let t=20;
+  localTick=setInterval(()=>{
+    t--;const el=document.getElementById('tmr');
+    if(el){el.textContent=t;el.className='tmr'+(t<=5?' red':'');}
+    if(t<=0)clearInterval(localTick);
+  },1000);
+}
+function doReveal(){
+  send({type:'HOST_REVEAL'});
+}
+function applyReveal(ans){
+  clearInterval(localTick);revealed=true;
+  QS[currentQi].opts.forEach((_,j)=>{
+    const el=document.getElementById('op'+j);
+    if(el)el.classList.add(j===ans?'correct':'wrong');
+  });
+  const rb=document.getElementById('rbtn'),nb=document.getElementById('nbtn');
+  if(rb)rb.style.display='none';if(nb)nb.style.display='inline-block';
+}
+function showSc(){
+  const sorted=Object.entries(players).sort((a,b)=>b[1].score-a[1].score);
+  document.getElementById('sc-rows').innerHTML=sorted.length
+    ?sorted.map(([n,d],i)=>`<div class="sr"><div class="srk">${M[i]||i+1}</div><div class="srn">${n}</div><div class="srp">${d.score} pt</div></div>`).join('')
+    :'<p style="text-align:center;color:rgba(242,240,235,0.4);">Henüz oyuncu yok.</p>';
+  document.getElementById('sc-ov').classList.add('show');
+}
+function nextQ(){
+  document.getElementById('sc-ov').classList.remove('show');
+  currentQi++;
+  if(currentQi>=QS.length){endGame();return;}
+  send({type:'NEXT_Q'});
+  renderQ(currentQi);
+  startLocalTimer();
+}
+function endGame(){
+  document.getElementById('sc-ov').classList.remove('show');
+  const sorted=Object.entries(players).sort((a,b)=>b[1].score-a[1].score);
+  document.getElementById('fw').textContent=sorted.length?sorted[0][0]:'—';
+  document.getElementById('fs').innerHTML=sorted.map(([n,d],i)=>`
+    <div class="sr"><div class="srk">${M[i]||i+1}</div><div class="srn">${n}</div><div class="srp">${d.score} pt</div></div>`).join('');
+  document.getElementById('fin-ov').classList.add('show');
+  send({type:'END_GAME'});
+}
+
+connect();
+loadDef();
+startLocalTimer();
+// Re-trigger timer when game starts
+const origRenderQ=renderQ;
+</script>
+</body>
+</html>

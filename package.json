@@ -1,0 +1,12 @@
+{
+  "name": "starbucks-quiz-night",
+  "version": "1.0.0",
+  "description": "Starbucks Quiz Night - Multiplayer",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "ws": "^8.16.0"
+  }
+}
